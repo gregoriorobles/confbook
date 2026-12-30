@@ -1,0 +1,56 @@
+name: Deploy admin site to GitHub Pages
+
+# Publishes the static admin UI in site/ to GitHub Pages.
+#
+# Why a workflow instead of "Deploy from a branch":
+#   The classic Pages folder dropdown only offers "/" (root) or "/docs".
+#   This project serves its admin UI from site/, so we upload that folder
+#   as a Pages artifact and deploy it here. site/ is published at the
+#   repository Pages root (https://<owner>.github.io/<repo>/).
+#
+# enablement: true lets this workflow turn on GitHub Pages (build type
+# "workflow") on the first run if it is not already enabled, so no manual
+# Settings toggle is required. If your organization restricts enabling Pages
+# from a workflow, flip it once by hand: Settings -> Pages -> Build and
+# deployment -> Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege needed to publish: read the tree, write Pages, and mint the
+# OIDC token that deploy-pages authenticates with.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; never cancel an in-flight publish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+        with:
+          enablement: true
+
+      - name: Upload site/ artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
