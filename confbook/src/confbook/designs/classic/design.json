@@ -1,0 +1,6 @@
+{
+  "name": "Classic",
+  "description": "Traditional book layout: DejaVu Serif text, flowing entries with photo and flag, dotted-line charts.",
+  "photo_px": [480, 640],
+  "cover_px": [1200, 600]
+}

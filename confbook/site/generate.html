@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConfBook — generate the conference book</title>
+  <meta name="description" content="Trigger conference book generation and download the package and report.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header>
+    <h1>Generate the conference book</h1>
+    <p class="lede">Trigger a generation run, then download the package and the report.</p>
+  </header>
+
+  <main id="main">
+    <section class="card" aria-labelledby="trigger">
+      <h2 id="trigger">1 · Trigger the run</h2>
+      <p>
+        This page holds no secrets and no generation logic. It links to the
+        <strong>Generate conference book</strong> GitHub Actions workflow, where an
+        administrator starts the run. Only people with <strong>write access</strong>
+        to this repository can trigger it, and runs are queued one at a time, so
+        concurrent requests never interleave.
+      </p>
+      <ol>
+        <li>Open the generation workflow on GitHub.</li>
+        <li>Click <strong>Run workflow</strong>, choose the design
+          (<code>classic</code> or <code>modern</code>, or keep the conference
+          default) and whether to compile the PDF, then start the run.</li>
+        <li>Follow the run until it finishes.</li>
+      </ol>
+      <p>
+        <a class="btn" href="https://github.com/OWNER/REPO/actions/workflows/generate-book.yml">
+          Open the generation workflow
+        </a>
+        <span class="note">(replace <code>OWNER/REPO</code> with this repository)</span>
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="completed">
+      <h2 id="completed">2 · When it completes — download the package and report</h2>
+      <p>
+        When the run finishes, its results are attached to that same run. Open the
+        completed run and download both artifacts:
+      </p>
+      <ul>
+        <li>
+          <strong><code>confbook-package</code></strong> — the self-contained zip:
+          the editable LaTeX sources, the images, the exact compile command, the
+          compiled PDF, and the issues report.
+        </li>
+        <li>
+          <strong><code>confbook-report</code></strong> — the issues report on its
+          own, grouped by participant name.
+        </li>
+      </ul>
+      <p>
+        <a class="btn secondary" href="https://github.com/OWNER/REPO/actions/workflows/generate-book.yml">
+          Open the workflow runs
+        </a>
+        <span class="note">pick the completed run, then download its artifacts</span>
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="failed">
+      <h2 id="failed">3 · When it fails</h2>
+      <p>
+        Generation never fails because of missing or unusable participant data —
+        those items are listed in the report instead, by name. A run fails only on
+        an internal error (for example an unreadable database or a compiler
+        crash); the reason is printed in that run's log. Open the failed run to
+        read it.
+      </p>
+    </section>
+
+    <p><a class="back" href="index.html">← Back to the ConfBook overview</a></p>
+  </main>
+
+  <footer>
+    <p>ConfBook · conference book generation · GNU GPL v3 or later.</p>
+  </footer>
+</body>
+</html>

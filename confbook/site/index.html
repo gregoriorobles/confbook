@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConfBook — generate the conference book</title>
+  <meta name="description" content="Admin page to trigger conference book generation.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header>
+    <h1>ConfBook</h1>
+    <p class="lede">Generate the conference book from accepted participant data.</p>
+  </header>
+
+  <main id="main">
+    <section class="card" aria-labelledby="what">
+      <h2 id="what">What this does</h2>
+      <p>
+        Triggers a generation run that reads the conference's <strong>accepted</strong>
+        data from the project's committed SQLite database and produces a
+        self-contained package: editable LaTeX sources, images, the exact compile
+        command, the compiled PDF, and an issues report. Every problem is reported
+        by participant name — generation never fails on missing or unusable data.
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="how">
+      <h2 id="how">How to generate</h2>
+      <p>
+        Generation is triggered from the <strong>generation page</strong>. That page
+        holds no secrets and no generation logic — it links to the GitHub Actions run
+        and tells you exactly where to download the package and the report when the run
+        completes, or where to read the reason if it fails.
+      </p>
+      <p>
+        <a class="btn" href="generate.html">Open the generation page</a>
+        <span class="note">trigger a run, then download the package and report</span>
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="who">
+      <h2 id="who">Who can trigger it</h2>
+      <p>
+        Only people with <strong>write access</strong> to this repository can start a
+        generation — GitHub offers the manual workflow trigger to them and to no
+        one else. Runs are queued one at a time, so concurrent requests never
+        interleave.
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="local">
+      <h2 id="local">Prefer to run it locally?</h2>
+      <p class="note">
+        Generation is also a plain command — see the project README for the exact
+        setup and the <code>confbook generate</code> options. No GitHub required.
+      </p>
+      <p><a class="btn secondary" href="../README.md">Read the README</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>ConfBook · conference book generation · GNU GPL v3 or later.</p>
+  </footer>
+</body>
+</html>

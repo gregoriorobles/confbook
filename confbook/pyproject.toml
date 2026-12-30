@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "confbook"
+version = "0.1.0"
+description = "Deterministic conference book generation from accepted participant data (LaTeX + SQLite, GitHub-only)."
+requires-python = ">=3.11"
+dependencies = [
+    "Pillow",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+[project.scripts]
+confbook = "confbook.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+confbook = [
+    "db/schema.sql",
+    "db/migrations/*.sql",
+    "designs/*/*.tex",
+    "designs/*/design.json",
+    "book/flag_assets/*.png",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

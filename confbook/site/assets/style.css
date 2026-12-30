@@ -1,0 +1,67 @@
+/* ConfBook admin UI — shared stylesheet.
+ *
+ * First-party only (constitution I): no third-party resources, no build step,
+ * no secrets. Served as-is by GitHub Pages. Design tokens give high-contrast
+ * text on a light background and a clearly visible keyboard focus ring so the
+ * pages meet WCAG 2.2 AA (constitution Additional Constraints); the
+ * prefers-reduced-motion guard keeps hover motion opt-out.
+ *
+ * Used by both site/index.html (entry point) and site/generate.html (the
+ * admin trigger + outcome page). T025 / T050.
+ */
+
+:root {
+  --ink: #1a1a2e;          /* dark text on light bg: high contrast (WCAG AA) */
+  --muted: #4a4a68;
+  --accent: #24507a;
+  --accent-ink: #ffffff;
+  --bg: #fbfbfd;
+  --card: #ffffff;
+  --line: #d9d9e3;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--bg);
+}
+a { color: var(--accent); }
+a:focus-visible, .btn:focus-visible {
+  outline: 3px solid #b35a00;   /* visible focus for keyboard users */
+  outline-offset: 2px;
+}
+.skip-link {
+  position: absolute; left: -999px; top: 0;
+  background: var(--accent); color: var(--accent-ink);
+  padding: .5rem 1rem; border-radius: 0 0 6px 0; z-index: 10;
+}
+.skip-link:focus { left: 0; }
+header, main, footer { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
+header { padding-top: 2.5rem; }
+h1 { font-size: 1.9rem; margin: 0 0 .25rem; }
+.lede { color: var(--muted); font-size: 1.05rem; margin: 0 0 1.5rem; }
+.card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; padding: 1.25rem 1.5rem; margin: 1.25rem 0;
+}
+h2 { font-size: 1.25rem; margin: 0 0 .75rem; }
+ol li, ul li { margin: .4rem 0; }
+.btn {
+  display: inline-block; background: var(--accent); color: var(--accent-ink);
+  text-decoration: none; padding: .7rem 1.2rem; border-radius: 8px;
+  font-weight: 600; border: 2px solid var(--accent);
+}
+.btn.secondary { background: transparent; color: var(--accent); }
+code {
+  background: #eef0f6; padding: .1rem .35rem; border-radius: 4px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: .92em;
+}
+.note { color: var(--muted); font-size: .95rem; }
+footer { color: var(--muted); font-size: .9rem; padding: 2rem 1.25rem; }
+.back { display: inline-block; margin: 1.5rem 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: filter .12s ease; }
+  .btn:hover { filter: brightness(1.08); }
+}

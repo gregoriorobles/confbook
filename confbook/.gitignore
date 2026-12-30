@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+
+# Test / coverage caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# NOTE: data/confbook.db is the committed single source of truth (constitution
+# III) and MUST NOT be ignored. Generated book packages/PDFs are build outputs
+# written under dist/ (ignored above), never committed.

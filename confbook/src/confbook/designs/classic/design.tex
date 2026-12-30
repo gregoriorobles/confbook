@@ -1,0 +1,140 @@
+% =============================================================================
+% design: classic — built-in ConfBook Design (T018).
+%
+% Content-free template (FR-007): this file contains NO participant data.
+% Everything it renders arrives from content/ through the \confbook* macros
+% defined below; the data itself lives under sources/content/. Switching the
+% Design changes this file (and only this file) — content/ stays identical
+% (FR-019, T042).
+%
+% Engine: XeLaTeX + fontspec (research R4). Fonts: TeX Live only (FR-005):
+%   - DejaVu Serif   Latin, Greek, Cyrillic   (TL package: dejavu)
+%   - AR PL Songti   CJK via xeCJK            (TL package: arphic-ttf)
+%   - Amiri          Arabic                   (TL package: amiri)
+%
+% Compile (twice) from the package's sources/ directory — see ../COMPILE.txt:
+%   xelatex -no-shell-escape -interaction=nonstopmode -output-directory=../build main.tex
+% =============================================================================
+\documentclass[11pt,a4paper]{book}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+
+% --- fonts (TeX Live only, FR-005) -------------------------------------------
+\usepackage{fontspec}
+\setmainfont{DejaVuSerif.ttf}[
+  BoldFont=DejaVuSerif-Bold.ttf,
+  ItalicFont=DejaVuSerif-Italic.ttf,
+  BoldItalicFont=DejaVuSerif-BoldItalic.ttf]
+
+\usepackage{xeCJK}
+\setCJKmainfont{gbsn00lp.ttf}[BoldFont=bkai00mp.ttf]
+
+% Arabic runs: content wraps them in {\confbookarabic ...} (T019).
+\newfontfamily\confbookarabic{Amiri-Regular.ttf}[BoldFont=Amiri-Bold.ttf]
+
+\usepackage{graphicx}
+
+% --- furniture -----------------------------------------------------------------
+\raggedbottom
+\pagestyle{plain}
+
+% --- helpers -------------------------------------------------------------------
+% \confbookifnonempty{ARG}{BODY} — run BODY when ARG is not empty.
+% The comparison uses a sentinel defined with plain \def (same opcode and
+% long/short flag as \confbook@tmp), so \ifx equality holds exactly for the
+% empty argument — no reliance on the kernel's \@empty flags.
+% @ is catcode 12 (other) in user code, so macro names containing @ need
+% \makeatletter; without it \def\confbook@tmp would define \confbook instead.
+\makeatletter
+\def\confbook@emptymarker{}
+\newcommand{\confbookifnonempty}[2]{%
+  \def\confbook@tmp{#1}%
+  \ifx\confbook@tmp\confbook@emptymarker
+  \else
+    #2%
+  \fi
+}
+\makeatother
+
+% --- cover (FR-008) -------------------------------------------------------------
+% \confbookcover{title}{edition}{dates}{venue}{organizers}
+\newcommand{\confbookcover}[5]{%
+  \begin{titlepage}
+    \centering
+    {\Huge\bfseries #1\par}
+    \vspace{1.2em}
+    {\LARGE #2\par}
+    \vspace{2.2em}
+    {\large #3\par}
+    \vspace{0.9em}
+    {\large #4\par}
+    \vspace{3em}
+    {\normalsize #5\par}
+    \vfill
+  \end{titlepage}
+}
+% \confbookcoverimage{relpath} — each cover image becomes its own plate.
+\newcommand{\confbookcoverimage}[1]{%
+  \confbookifnonempty{#1}{%
+    \thispagestyle{empty}%
+    \begin{center}
+      \includegraphics[width=0.85\textwidth]{#1}
+    \end{center}
+    \newpage
+  }%
+}
+
+% --- front matter ----------------------------------------------------------------
+\newcommand{\confbookforeword}[1]{%
+  \confbookifnonempty{#1}{%
+    \chapter*{Foreword}%
+    \addcontentsline{toc}{chapter}{Foreword}%
+    #1%
+  }%
+}
+\newcommand{\confbookintro}[1]{%
+  \confbookifnonempty{#1}{%
+    \chapter*{Introduction}%
+    \addcontentsline{toc}{chapter}{Introduction}%
+    #1%
+  }%
+}
+
+% --- participant entries ------------------------------------------------------------
+% \confbookentry{photo}{name}{aka}{affiliation}{position}{bio}{links}{flag}
+% Empty arguments render nothing for that element; the name always exists
+% (primary_surname/primary_given_name are required, data-model.md).
+\newcommand{\confbookentry}[8]{%
+  \section*{#2}%
+  \addcontentsline{toc}{section}{#2}%
+  \par\medskip\noindent
+  \begin{minipage}[t]{0.27\textwidth}%
+    \confbookifnonempty{#1}{\includegraphics[width=\linewidth]{#1}\par}%
+    \confbookifnonempty{#8}{\vspace{4pt}\includegraphics[height=1.4em]{#8}}%
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.69\textwidth}%
+    \confbookifnonempty{#3}{\small\itshape Also known as: #3\par\vspace{2pt}}%
+    \confbookifnonempty{#4}{\small #4\par}%
+    \confbookifnonempty{#5}{\small #5\par}%
+    \vspace{5pt}
+    \confbookifnonempty{#6}{#6\par}%
+    \confbookifnonempty{#7}{\small #7\par}%
+  \end{minipage}%
+  \par\medskip
+}
+
+% --- charts and lists (chart_settings order; T019) ------------------------------------
+% Chart titles are design content: content emits the chart id, this design maps
+% it to a label. Unknown ids never reach TeX (content.py whitelists them).
+\makeatletter
+\def\confbookcharttitle@countries{Countries}
+\def\confbookcharttitle@affiliations{Affiliations}
+\makeatother
+\newcommand{\confbookchartstart}[1]{%
+  \section*{\csname confbookcharttitle@#1\endcsname}%
+  \addcontentsline{toc}{section}{\csname confbookcharttitle@#1\endcsname}%
+  \par\nobreak\vspace{2pt}%
+}
+\newcommand{\confbookchartrow}[2]{%
+  \par\noindent #1\enspace\dotfill\enspace #2\par\vspace{1.5pt}%
+}
+\newcommand{\confbookchartend}{\par\medskip}

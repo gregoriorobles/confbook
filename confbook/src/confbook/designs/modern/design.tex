@@ -1,0 +1,144 @@
+% =============================================================================
+% design: modern — built-in ConfBook Design (T041).
+%
+% A second built-in Design proving FR-019 / SC-008: switching the Design
+% changes ONLY this file; main.tex and the whole sources/content/ directory
+% stay byte-identical (T042 design independence). Where *classic* is a
+% traditional serif book, *modern* is a clean sans-serif layout with colour
+% accents and a left-aligned cover.
+%
+% Engine: XeLaTeX + fontspec (research R4). Fonts: TeX Live only (FR-005):
+%   - DejaVu Sans    Latin, Greek, Cyrillic   (TL package: dejavu)
+%   - AR PL Songti   CJK via xeCJK            (TL package: arphic-ttf)
+%   - Amiri          Arabic                   (TL package: amiri)
+%
+% Compile (twice) from the package's sources/ directory — see ../COMPILE.txt:
+%   xelatex -no-shell-escape -interaction=nonstopmode -output-directory=../build main.tex
+% =============================================================================
+\documentclass[11pt,a4paper]{book}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+
+% --- fonts (TeX Live only, FR-005) -------------------------------------------
+\usepackage{fontspec}
+\setmainfont{DejaVuSans.ttf}[
+  BoldFont=DejaVuSans-Bold.ttf,
+  ItalicFont=DejaVuSans-Oblique.ttf,
+  BoldItalicFont=DejaVuSans-BoldOblique.ttf]
+
+\usepackage{xeCJK}
+\setCJKmainfont{gbsn00lp.ttf}[BoldFont=bkai00mp.ttf]
+
+% Arabic runs: content wraps them in {\confbookarabic ...} (T019).
+\newfontfamily\confbookarabic{Amiri-Regular.ttf}[BoldFont=Amiri-Bold.ttf]
+
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+% --- modern accent colours -----------------------------------------------------
+\definecolor{confbookaccent}{HTML}{1F6FB2}  % headings, rules, emphasis
+\definecolor{confbooksoft}{HTML}{5A6B7A}    % secondary text, chart leaders
+
+% --- furniture -----------------------------------------------------------------
+\raggedbottom
+\pagestyle{plain}
+
+% --- helpers -------------------------------------------------------------------
+% Identical contract to the classic design. \confbookifnonempty{ARG}{BODY}
+% runs BODY when ARG is not empty, via a plain-\def sentinel compared with
+% \ifx. @ is catcode 12 (other) in user code, so the @-macro names need
+% \makeatletter (without it \def\confbook@tmp would define \confbook).
+\makeatletter
+\def\confbook@emptymarker{}
+\newcommand{\confbookifnonempty}[2]{%
+  \def\confbook@tmp{#1}%
+  \ifx\confbook@tmp\confbook@emptymarker
+  \else
+    #2%
+  \fi
+}
+\makeatother
+
+% --- cover (FR-008): left-aligned with colour rules -----------------------------
+% \confbookcover{title}{edition}{dates}{venue}{organizers}
+\newcommand{\confbookcover}[5]{%
+  \begin{titlepage}
+    \noindent{\color{confbookaccent}\rule{\textwidth}{2.5pt}}\par\vspace{2em}
+    \noindent{\Huge\bfseries #1\par}
+    \vspace{1em}
+    \noindent{\large #2\par}
+    \vspace{2em}
+    \noindent #3\par
+    \vspace{0.6em}
+    \noindent #4\par
+    \vspace{2.5em}
+    \noindent{\color{confbooksoft} #5\par}
+    \vfill
+    \noindent{\color{confbookaccent}\rule{\textwidth}{1pt}}\par
+  \end{titlepage}
+}
+% \confbookcoverimage{relpath} — each cover image becomes its own plate.
+\newcommand{\confbookcoverimage}[1]{%
+  \confbookifnonempty{#1}{%
+    \thispagestyle{empty}%
+    \begin{center}
+      \includegraphics[width=0.9\textwidth]{#1}
+    \end{center}
+    \newpage
+  }%
+}
+
+% --- front matter ----------------------------------------------------------------
+\newcommand{\confbookforeword}[1]{%
+  \confbookifnonempty{#1}{%
+    \chapter*{\color{confbookaccent}Foreword}%
+    \addcontentsline{toc}{chapter}{Foreword}%
+    #1%
+  }%
+}
+\newcommand{\confbookintro}[1]{%
+  \confbookifnonempty{#1}{%
+    \chapter*{\color{confbookaccent}Introduction}%
+    \addcontentsline{toc}{chapter}{Introduction}%
+    #1%
+  }%
+}
+
+% --- participant entries ------------------------------------------------------------
+% \confbookentry{photo}{name}{aka}{affiliation}{position}{bio}{links}{flag}
+% Eight arguments — the SAME contract as the classic design; only the layout
+% and typography differ (content/ is design-invariant, FR-019/T042).
+\newcommand{\confbookentry}[8]{%
+  \section*{\color{confbookaccent}\bfseries #2}%
+  \addcontentsline{toc}{section}{#2}%
+  \par\medskip\noindent
+  \begin{minipage}[t]{0.24\textwidth}%
+    \confbookifnonempty{#1}{\includegraphics[width=\linewidth]{#1}\par}%
+    \confbookifnonempty{#8}{\vspace{4pt}\includegraphics[height=1.3em]{#8}}%
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.72\textwidth}%
+    \confbookifnonempty{#3}{\small\itshape Also known as: #3\par\vspace{2pt}}%
+    \confbookifnonempty{#4}{\small\color{confbooksoft} #4\par}%
+    \confbookifnonempty{#5}{\small #5\par}%
+    \vspace{5pt}
+    \confbookifnonempty{#6}{#6\par}%
+    \confbookifnonempty{#7}{\small #7\par}%
+  \end{minipage}%
+  \par\medskip
+}
+
+% --- charts and lists (chart_settings order; T019) ------------------------------------
+% Chart titles are design content: content emits the chart id, this design maps
+% it to a label. Unknown ids never reach TeX (content.py whitelists them).
+\makeatletter
+\def\confbookcharttitle@countries{Countries}
+\def\confbookcharttitle@affiliations{Affiliations}
+\makeatother
+\newcommand{\confbookchartstart}[1]{%
+  \section*{\color{confbookaccent}\bfseries\csname confbookcharttitle@#1\endcsname}%
+  \addcontentsline{toc}{section}{\csname confbookcharttitle@#1\endcsname}%
+  \par\nobreak\vspace{2pt}%
+}
+\newcommand{\confbookchartrow}[2]{%
+  \par\noindent #1\enspace{\color{confbooksoft}\dotfill}\enspace{\bfseries #2}\par\vspace{2pt}%
+}
+\newcommand{\confbookchartend}{\par\medskip}

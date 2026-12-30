@@ -1,0 +1,112 @@
+name: Generate conference book
+
+# Manual, administrator-triggered generation (FR-001/FR-002).
+#
+# Permission gate (constitution IV): GitHub only offers `workflow_dispatch`
+# to users with write access to the repository, so "the trigger author has
+# repo write access" is enforced here by the platform itself — a read-only
+# user cannot start this workflow, and no generation_run row is created for
+# them. The admin page (site/) and this workflow carry no secrets and no
+# generation logic; they only trigger and link to the run.
+#
+# Input safety (constitution VII): trigger text is passed to the runner via
+# `env:` and never interpolated into the shell script, so a crafted input
+# cannot inject commands.
+on:
+  workflow_dispatch:
+    inputs:
+      design:
+        description: "Design slug (classic | modern). Empty = the conference default."
+        required: false
+        default: ""
+        type: string
+      compile:
+        description: "Compile the PDF (true | false)."
+        required: false
+        default: "true"
+        type: boolean
+
+# Serialize generation (constitution III; research R13): SQLite writes MUST
+# proceed one at a time so exactly one run is in flight. We queue rather than
+# cancel so no triggered run is lost (US3 "two requests in quick succession").
+concurrency:
+  group: generate-book
+  cancel-in-progress: false
+
+# Minimal token permissions (constitution VII): generation only reads the
+# committed source-of-truth database and uploads artifacts; it writes nothing
+# back to the repo, so contents: read is sufficient.
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Generate book
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The book compiles offline from TeX Live fonts only (FR-005/SC-005):
+      # XeLaTeX + fontspec, the LaTeX packages the designs use, and the
+      # DejaVu / CJK / Arabic faces. NOTE: the exact package set is the one
+      # item to re-tune on the first real CI run if a font resolves differently
+      # than on a local full TeX Live install.
+      - name: Install TeX Live (XeLaTeX + fonts)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-xetex \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-fonts-extra \
+            fonts-dejavu \
+            fonts-arphic-uming \
+            fonts-noto-core
+
+      - name: Install confbook
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Generate
+        env:
+          # Read the committed source-of-truth DB (constitution III).
+          CONFBOOK_DB: data/confbook.db
+          CONFBOOK_OUT: dist
+          INPUT_DESIGN: ${{ inputs.design }}
+          INPUT_COMPILE: ${{ inputs.compile }}
+        run: |
+          args=(--out "$CONFBOOK_OUT")
+          if [ "$INPUT_COMPILE" != "true" ]; then
+            args+=(--no-compile)
+          fi
+          if [ -n "$INPUT_DESIGN" ]; then
+            args+=(--design "$INPUT_DESIGN")
+          fi
+          # Exit code is the runner result: 0 = completed (even with reported
+          # issues), 1 = internal error. On failure the reasons are printed as
+          # ::error:: annotations above and land in this run log (FR-003).
+          python -m confbook.workflow.generate "${args[@]}"
+
+      - name: Upload book package
+        uses: actions/upload-artifact@v4
+        with:
+          name: confbook-package
+          path: dist/confbook-*.zip
+          if-no-files-found: error
+
+      # The issues report belongs to the same run as the package (FR-017), so
+      # it is uploaded alongside it even when the run reported issues.
+      - name: Upload issues report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: confbook-report
+          path: dist/confbook-*/REPORT.md
+          if-no-files-found: warn
