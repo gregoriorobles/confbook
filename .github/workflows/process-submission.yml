@@ -1,0 +1,166 @@
+name: Process submission
+
+# Feature 002 (contracts/workflow.md): the only writer to the committed
+# database besides local CLI use. A submission is confirmed when its author
+# closes the issue; this workflow then parses, re-validates, writes, commits
+# and replies in the issue. Writes are serialized by the concurrency group so
+# exactly one run proceeds at a time (constitution III, FR-013); checkout
+# happens after the run leaves the queue, so every run starts from the latest
+# main.
+
+on:
+  issues:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to (re)process — idempotent"
+        required: true
+
+permissions:
+  contents: write   # commit the database, processed photos and snapshot
+  issues: write     # post the reply comment
+
+concurrency:
+  group: confbook-submissions
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install confbook
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Resolve issue number and confirming actor
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          EVENT_NUMBER: ${{ github.event.issue.number }}
+          EVENT_SENDER: ${{ github.event.sender.login }}
+          DISPATCH_NUMBER: ${{ inputs.issue_number }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            NUMBER="$DISPATCH_NUMBER"
+            # Idempotent retry path: resolve who actually closed the issue
+            # from its timeline, so the author-only confirmation rule
+            # (research.md R2) holds for retries exactly as it does for live
+            # events. No closed event found -> empty actor -> the processing
+            # step replies "not confirmed" (nothing is stored).
+            CLOSER=$(gh api "repos/$REPO/issues/$NUMBER/timeline?per_page=100" \
+              --jq '([.[] | select(.event == "closed") | .actor.login] | last) // ""' \
+              || echo "")
+            echo "actor=$CLOSER" >> "$GITHUB_OUTPUT"
+          else
+            NUMBER="$EVENT_NUMBER"
+            echo "actor=$EVENT_SENDER" >> "$GITHUB_OUTPUT"
+          fi
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the issue and filter by label
+        id: fetch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.resolve.outputs.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/issues/$NUMBER" > issue.json
+          if ! python - <<'PY'
+          import json, sys
+          labels = {l["name"] for l in json.load(open("issue.json")).get("labels", [])}
+          sys.exit(0 if labels & {"submission", "conference-setup"} else 1)
+          PY
+          then
+            echo "This issue carries no ConfBook submission label; nothing to do."
+            echo "labelled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "labelled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Inject the event record
+        if: steps.fetch.outputs.labelled == 'true'
+        env:
+          ACTOR: ${{ steps.resolve.outputs.actor }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json, os
+          issue = json.load(open("issue.json", encoding="utf-8"))
+          issue["_event"] = {
+              "actor_login": os.environ["ACTOR"],
+              "action": "closed",
+              "trigger": os.environ["TRIGGER"],
+          }
+          with open("input-issue.json", "w", encoding="utf-8") as fh:
+              json.dump(issue, fh, ensure_ascii=False)
+          PY
+
+      - name: Ensure the schema is up to date
+        if: steps.fetch.outputs.labelled == 'true'
+        run: confbook migrate --db data/confbook.db
+
+      - name: Process the submission
+        if: steps.fetch.outputs.labelled == 'true'
+        run: |
+          confbook process-submission \
+            --issue-file input-issue.json \
+            --db data/confbook.db \
+            --report submission-result.json
+
+      - name: Commit database, photos and snapshot
+        if: steps.fetch.outputs.labelled == 'true'
+        run: |
+          git config user.name "confbook-submissions"
+          git config user.email "confbook-submissions@users.noreply.github.com"
+          git add data/confbook.db
+          git add site/data/confbook.json 2>/dev/null || true
+          if [ -d data/photos ]; then git add data/photos; fi
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          STATUS=$(python -c "import json;print(json.load(open('submission-result.json'))['status'])")
+          NUMBER="${{ steps.resolve.outputs.number }}"
+          git commit -m "chore(data): process submission issue #$NUMBER ($STATUS)"
+          # Bounded rebase-retry loop for the rare race with main.
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main
+            sleep $((attempt * 2))
+          done
+          git push
+
+      - name: Reply in the issue
+        if: steps.fetch.outputs.labelled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ steps.resolve.outputs.number }}
+        run: |
+          STATUS=$(python -c "import json;print(json.load(open('submission-result.json'))['status'])")
+          if [ "$STATUS" = "noop" ]; then
+            echo "Already processed with the same payload; the first run posted the reply."
+            exit 0
+          fi
+          gh issue comment "$NUMBER" --body-file submission-comment.md
+
+      - name: Job summary
+        if: always() && steps.fetch.outputs.labelled == 'true'
+        run: |
+          if [ -f submission-result.json ]; then
+            cat submission-result.json >> "$GITHUB_STEP_SUMMARY"
+          fi

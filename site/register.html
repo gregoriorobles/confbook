@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConfBook — register your participation</title>
+  <meta name="description" content="Public registration form for conference participants. A filled form opens a pre-filled issue; closing the issue confirms the submission.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-string="skipLink"></a>
+
+  <header>
+    <h1 data-string="pageTitle"></h1>
+    <p class="lede" data-string="pageLede"></p>
+  </header>
+
+  <main id="main">
+    <p id="snapshot-notice" class="note" role="status" hidden
+       data-string="notices.snapshotUnavailable"></p>
+
+    <!-- Public-data warning BEFORE any field is editable (FR-004,
+         constitution VI). The warning text is the exact text recorded as
+         consent.text (FR-005). -->
+    <section class="warning-banner" aria-labelledby="public-data-heading">
+      <h2 id="public-data-heading" data-string="consentHeading"></h2>
+      <p data-string="publicDataWarning"></p>
+    </section>
+
+    <form id="register-form" class="register" novalidate>
+      <div id="error-summary" class="error-summary" role="alert"
+           aria-live="polite" hidden>
+        <p data-string="errors.fixErrors"></p>
+        <ul id="error-list"></ul>
+      </div>
+
+      <fieldset class="card">
+        <legend data-string="formLegend"></legend>
+
+        <p class="note" id="prefill-notice" role="status" hidden
+           data-string="notices.profilePreFilled"></p>
+        <p class="note">
+          <span data-string="notices.issueDestination"></span>
+          <code id="destination-repo"></code>
+        </p>
+
+        <div class="field">
+          <label for="github_username" data-string="labels.githubUsername"></label>
+          <input id="github_username" name="github_username" type="text"
+                 autocomplete="username" required
+                 aria-describedby="hint-github_username err-github_username">
+          <p class="hint" id="hint-github_username"
+             data-string="hints.githubUsername"></p>
+          <p class="field-error" id="err-github_username" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="primary_given_name" data-string="labels.givenName"></label>
+          <input id="primary_given_name" name="primary_given_name" type="text"
+                 autocomplete="given-name" required
+                 aria-describedby="err-primary_given_name">
+          <p class="field-error" id="err-primary_given_name" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="primary_surname" data-string="labels.surname"></label>
+          <input id="primary_surname" name="primary_surname" type="text"
+                 autocomplete="family-name" required
+                 aria-describedby="err-primary_surname">
+          <p class="field-error" id="err-primary_surname" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="other_name_variants" data-string="labels.nameVariants"></label>
+          <input id="other_name_variants" name="other_name_variants" type="text"
+                 aria-describedby="hint-other_name_variants err-other_name_variants">
+          <p class="hint" id="hint-other_name_variants"
+             data-string="hints.nameVariants"></p>
+          <p class="field-error" id="err-other_name_variants" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="email" data-string="labels.email"></label>
+          <input id="email" name="email" type="email"
+                 autocomplete="email"
+                 aria-describedby="hint-email err-email">
+          <p class="hint" id="hint-email" data-string="hints.email"></p>
+          <p class="field-error" id="err-email" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="affiliation" data-string="labels.affiliation"></label>
+          <input id="affiliation" name="affiliation" type="text"
+                 autocomplete="organization" required
+                 aria-describedby="err-affiliation">
+          <p class="field-error" id="err-affiliation" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="bio" data-string="labels.bio"></label>
+          <textarea id="bio" name="bio" rows="4"
+                    aria-describedby="err-bio"></textarea>
+          <p class="field-error" id="err-bio" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="nationality" data-string="labels.nationality"></label>
+          <input id="nationality" name="nationality" type="text"
+                 list="countries-list" autocomplete="off"
+                 aria-describedby="hint-nationality err-nationality">
+          <datalist id="countries-list"></datalist>
+          <p class="hint" id="hint-nationality"
+             data-string="hints.nationality"></p>
+          <p class="field-error" id="err-nationality" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="photo_url" data-string="labels.photoUrl"></label>
+          <input id="photo_url" name="photo_url" type="text"
+                 inputmode="url"
+                 aria-describedby="hint-photo_url err-photo_url">
+          <p class="hint" id="hint-photo_url" data-string="hints.photoUrl"></p>
+          <p class="field-error" id="err-photo_url" hidden></p>
+        </div>
+      </fieldset>
+
+      <!-- Conference questions, rendered from the committed snapshot's
+           field definitions (data, not interface text). -->
+      <fieldset class="card" id="conference-card" hidden>
+        <legend data-string="conferenceHeading"></legend>
+        <div id="conference-fields"></div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-string="consentHeading"></legend>
+        <div class="consent">
+          <input type="checkbox" id="consent" name="consent"
+                 aria-describedby="err-consent">
+          <label for="consent" data-string="consentLabel"></label>
+        </div>
+        <p class="field-error" id="err-consent" hidden></p>
+      </fieldset>
+
+      <button type="submit" class="btn" data-string="labels.submit"></button>
+    </form>
+
+    <!-- Shown after the issue is opened: the submission is NOT complete
+         until the author closes the issue (FR-011, constitution II). -->
+    <section id="confirmation" class="confirmation-panel"
+             aria-labelledby="confirmation-heading" hidden>
+      <h2 id="confirmation-heading" data-string="confirmation.heading"></h2>
+      <p data-string="confirmation.body"></p>
+      <p>
+        <a id="confirmation-link" class="btn" href="#" target="_blank"
+           rel="noopener" data-string="confirmation.openIssue"></a>
+      </p>
+      <p class="note" data-string="confirmation.closeReminder"></p>
+    </section>
+
+    <!-- FR-012: the submission does not fit; never truncated. -->
+    <section id="does-not-fit" class="does-not-fit"
+             aria-labelledby="does-not-fit-heading" hidden>
+      <h2 id="does-not-fit-heading" data-string="doesNotFit.heading"></h2>
+      <p id="does-not-fit-body" data-string="doesNotFit.body"></p>
+      <p>
+        <a id="manual-issue-link" class="btn secondary" href="#"
+           target="_blank" rel="noopener" data-string="doesNotFit.manualLink"></a>
+      </p>
+    </section>
+
+    <!-- Draft restore (edge case: slow or interrupted connection). -->
+    <div id="draft-banner" class="draft-banner" role="status" hidden>
+      <p data-string="draft.prompt"></p>
+      <button type="button" id="draft-restore" class="btn secondary"
+              data-string="draft.restore"></button>
+      <button type="button" id="draft-discard" class="btn secondary"
+              data-string="draft.discard"></button>
+    </div>
+
+    <p><a class="back" href="index.html" data-string="backLink"></a></p>
+  </main>
+
+  <footer>
+    <p data-string="footer"></p>
+  </footer>
+
+  <script src="assets/strings.js"></script>
+  <script src="assets/form-core.js"></script>
+  <script src="assets/register.js"></script>
+</body>
+</html>

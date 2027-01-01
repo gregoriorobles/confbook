@@ -8,15 +8,21 @@ deadline); the system reads only accepted data from the project's committed
 SQLite database and never fails on missing or unusable data: every problem is
 reported by participant name instead of blocking the book.
 
-Everything runs on GitHub — a static admin UI on GitHub Pages, generation in a
-GitHub Actions workflow, and the single source of truth as a committed SQLite
-database — per the project constitution. All generation logic is also runnable
-and testable locally without GitHub.
+Participants enter their own data through a web form that opens a pre-filled
+GitHub issue; the data lands in the database only after the participant
+confirms, and only a GitHub Actions workflow ever writes to it.
 
-> **Status.** Spec-kit feature `001-book-generation`. The generation engine,
-> CLI, Actions workflow, designs (`classic`, `modern`) and test suite are
-> implemented and verified locally (the end-to-end test performs a real XeLaTeX
-> compile). See `specs/001-book-generation/tasks.md` for the task board.
+Everything runs on GitHub — static pages on GitHub Pages, processing and
+generation in GitHub Actions workflows, and the single source of truth as a
+committed SQLite database — per the project constitution. All logic is also
+runnable and testable locally without GitHub.
+
+> **Status.** Spec-kit features `001-book-generation` and
+> `002-participant-web-form` are implemented and verified locally (the
+> end-to-end test performs a real XeLaTeX compile; the submission pipeline is
+> covered by contract, unit and integration tests). See
+> `specs/001-book-generation/tasks.md` and
+> `specs/002-participant-web-form/tasks.md` for the task boards.
 
 ## Copy and run
 
@@ -39,6 +45,61 @@ python -m pip install -e ".[dev]"
 # Create/upgrade the database schema (versioned, idempotent)
 python -m confbook.cli migrate
 ```
+
+The same instructions set up the whole system, submissions included
+(constitution I): copy the repository, enable GitHub Pages and Actions, and the
+`process-submission` workflow works out of the box using only the repository's
+built-in `GITHUB_TOKEN` — there are no secrets to configure anywhere, and the
+pages load no third-party resources and contain no tokens (constitution I/VI).
+
+## Participant registration and conference setup
+
+Two static pages are served from `site/` by GitHub Pages:
+
+- **`site/register.html`** — the participant registration form. A participant
+  fills in their data (name variants, email, affiliation, bio, nationality,
+  optional photo URL) and the page opens a **pre-filled GitHub issue** carrying
+  the submission as a fenced `confbook-submission` JSON block. Nothing is
+  stored until the participant confirms by **closing the issue**; the
+  `process-submission` workflow then re-validates everything server-side,
+  writes to `data/confbook.db`, commits, and replies in the issue. Client-side
+  validation is convenience only — the workflow is the gate (FR-019). The
+  submitting GitHub username must match the issue author, or the submission is
+  rejected. Before any field is editable, a prominent notice explains that the
+  data will be **public and permanent**, and a consent checkbox (unticked by
+  default) must be confirmed.
+- **`site/configure.html`** — the conference setup form for organizers. It
+  renders its fields from the conference's field definitions (shipped in
+  `site/data/confbook.json`) and follows the same issue-confirmation flow with
+  the `conference-setup` label. Write access is enforced by the platform: only
+  users who can trigger/confirm in the repository can get their setup issue
+  processed.
+
+Both pages keep every user-facing string in `site/assets/strings.js` (FR-021)
+and meet WCAG 2.2 AA: visible labels, keyboard-only operation end to end,
+`aria-live` error summaries, focus moved to the first invalid field, and
+checked color contrast (FR-020).
+
+### Processing and the retry path
+
+The `Process submission` workflow (`.github/workflows/
+process-submission.yml`) runs whenever an issue carrying the `submission` or
+`conference-setup` label is **closed**. Writes are serialized by the
+`confbook-submissions` concurrency group, so exactly one submission is
+processed at a time and every run starts from the latest `main`
+(constitution III). Processing is **idempotent**: each payload is hashed, and
+reprocessing an already-processed issue is a no-op.
+
+If a run failed or data changed, an administrator can retry from the repository's
+**Actions** tab: *Process submission → Run workflow*, entering the issue number
+(the `workflow_dispatch` path, research.md R12). The retry re-resolves who
+actually closed the issue from its timeline, so the author-only confirmation
+rule holds for retries exactly as it does for live events; an issue that was
+never confirmed by its author is answered with "not confirmed" and nothing is
+stored.
+
+Correcting or removing recorded data is covered under
+[Corrections and removals](#corrections-and-removals) below.
 
 ## Generation usage
 
@@ -143,6 +204,74 @@ Categories:
 
 Generation still **completes** with issues; a run reaches `failed` only on an
 internal error, never on missing or unusable participant data (FR-016).
+
+## Corrections and removals
+
+### Correcting a recorded entry (participant, self-service)
+
+A participant corrects their recorded data by submitting the registration
+form again. Confirming the new issue supersedes the old entry **in place**:
+exactly one entry per person per conference remains, updated with the new
+answers, and the earlier issue stays as an audit row in the `submissions`
+table. Profile fields (affiliation, bio, …) update for everyone, but a
+profile update submitted for a later conference never changes a past
+conference's stored entry. This path is covered by
+`tests/integration/test_supersede.py`.
+
+### Removing a person (administrator)
+
+A removal is requested through an issue (by the person themselves or their
+representative). A maintainer with write access to the repository then works
+through every surface the data touches. The database steps below are exactly
+the statements exercised by `tests/integration/test_removal_procedure.py`;
+replace `<login>` with the GitHub login (stored lowercased).
+
+1. **Database** (`data/confbook.db`, the source of truth). In a local clone:
+
+   ```sql
+   -- entries for this person (all conferences)
+   DELETE FROM participant_entry WHERE profile_id =
+     (SELECT id FROM profile WHERE github_username = lower('<login>'));
+
+   -- audit rows: their payload carries the person's data too
+   DELETE FROM submissions
+    WHERE lower(author_login) = lower('<login>')
+       OR entered_username = lower('<login>');
+
+   -- note the photo path before deleting the profile, then delete it
+   SELECT photo_path FROM profile WHERE github_username = lower('<login>');
+   DELETE FROM profile WHERE github_username = lower('<login>');
+   ```
+
+   Commit and push the changed database as one reviewed commit (the removal
+   is a deliberate maintainer action, recorded in the request issue). If only
+   anonymisation is wanted instead of erasure, replace step 3's `DELETE`
+   with an `UPDATE` clearing `primary_surname`, `primary_given_name`,
+   `email`, `affiliation`, `bio`, `photo_path` and `github_username`, and
+   replace the audit rows' `payload` with `{"removed": true}`.
+
+2. **Photos**: delete the committed file named by `photo_path` (photos are
+   committed to the repository, so this is a file deletion in the same
+   commit).
+
+3. **Issues**: for every issue the person authored, a repository admin
+   either deletes the issue or edits its body to remove the fenced
+   `confbook-submission` block and any personal text, leaving a stub comment
+   that the content was removed on request. Editing preserves the thread as
+   an audit trail; deleting removes it entirely.
+
+4. **Generated files**: re-run the book generation workflow. Packages and
+   site data are rebuilt from the database, so regenerated artifacts no
+   longer contain the person; republish the site data so the deployed pages
+   match.
+
+5. **Git history**: the steps above remove the data from everything the
+   system generates, but commits that contained the old data remain in
+   history. Truly erasing them requires rewriting history (`git filter-repo`
+   or BFG), a force-push, and asking GitHub Support to clear cached views —
+   and any fork or copy made before the removal is outside this repository's
+   control. This is why the form warns about permanence **before** any field
+   is editable (constitution II).
 
 ## Running the tests
 

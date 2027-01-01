@@ -92,6 +92,25 @@ _PROFILES: tuple[tuple[Any, ...], ...] = (
      None, "Atlantis"),
 )
 
+#: Feature 002 (T006): invented GitHub usernames for the fixture profiles
+#: (constitution VI — invented data only). Fixture issues authenticate as
+#: fixture-invent-01; the registration form pre-fills from these (FR-015).
+_PROFILE_USERNAMES: dict[int, str] = {
+    1: "fixture-invent-01",
+    2: "fixture-invent-02",
+    3: "fixture-invent-03",
+    4: "fixture-invent-04",
+    5: "fixture-invent-05",
+    6: "fixture-invent-06",
+    7: "fixture-invent-07",
+    8: "fixture-invent-08",
+    9: "fixture-invent-09",
+    10: "fixture-invent-10",
+    11: "fixture-invent-11",
+    12: "fixture-invent-12",
+    13: "fixture-invent-13",
+}
+
 _MALFORMED_ANSWERS = "{not valid json"
 
 #: (entry_id, profile_id, answers, status, accepted_at, accepted_by, issue_ref)
@@ -251,8 +270,9 @@ def seed_fixtures(conn: sqlite3.Connection) -> dict[str, int]:
         conn.execute(
             """INSERT INTO profile (
                    id, primary_surname, primary_given_name, other_name_variants,
-                   email, affiliation, bio, photo_path, nationality
-               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   email, affiliation, bio, photo_path, nationality,
+                   github_username
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(id) DO UPDATE SET
                    primary_surname = excluded.primary_surname,
                    primary_given_name = excluded.primary_given_name,
@@ -261,11 +281,13 @@ def seed_fixtures(conn: sqlite3.Connection) -> dict[str, int]:
                    affiliation = excluded.affiliation,
                    bio = excluded.bio,
                    photo_path = excluded.photo_path,
-                   nationality = excluded.nationality""",
+                   nationality = excluded.nationality,
+                   github_username = excluded.github_username""",
             (
                 pid, surname, given,
                 json.dumps(list(variants), ensure_ascii=False),
                 email, affiliation, bio, photo_path, nationality,
+                _PROFILE_USERNAMES.get(pid),
             ),
         )
 

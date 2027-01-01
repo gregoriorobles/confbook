@@ -132,7 +132,8 @@ def test_schema_version_tracked_and_queryable(db):
             r["version"]
             for r in c.execute("SELECT version FROM schema_version ORDER BY version")
         ]
-        assert versions == [1]
+        # 002 = feature 002 (submissions table + profile.github_username).
+        assert versions == [1, 2]
     finally:
         c.close()
 
