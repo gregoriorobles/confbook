@@ -24,6 +24,13 @@ runnable and testable locally without GitHub.
 > `specs/001-book-generation/tasks.md` and
 > `specs/002-participant-web-form/tasks.md` for the task boards.
 
+## Manual
+
+The full **user (participant) and admin manual** — registration, corrections
+and removals, instance setup, conference configuration, submission processing
+and retries, book generation, maintenance and troubleshooting — lives in
+[`docs/manual.md`](docs/manual.md).
+
 ## Copy and run
 
 Anyone can set up their own instance by copying this repository and following
