@@ -104,12 +104,12 @@ Single project (per plan.md): `src/confbook/`, `tests/`, `site/` at repository r
 
 ### Tests for User Story 3 ⚠️ Write these FIRST, ensure they FAIL before implementation
 
-- [ ] T027 [P] [US3] Contract test `tests/contract/test_consent_privacy.py`: SC-004 — every accepted `submissions` row carries non-empty `consent_text` and a parseable ISO 8601 `consent_at`; fixture with the consent block missing → rejected with a named error, nothing stored; field audit — `site/register.html` and `site/configure.html` request no prohibited category (private email, phone number, identity documents, health data, allergies — FR-003); nationality and photo inputs carry no `required` attribute and are labelled optional
+- [X] T027 [P] [US3] Contract test `tests/contract/test_consent_privacy.py`: SC-004 — every accepted `submissions` row carries non-empty `consent_text` and a parseable ISO 8601 `consent_at`; fixture with the consent block missing → rejected with a named error, nothing stored; field audit — `site/register.html` and `site/configure.html` request no prohibited category (private email, phone number, identity documents, health data, allergies — FR-003); nationality and photo inputs carry no `required` attribute and are labelled optional
 
 ### Implementation for User Story 3
 
-- [ ] T028 [US3] Warning + consent in `site/assets/strings.js` + `site/register.html` (FR-004, FR-005): prominent warning block BEFORE any field is editable — the data and the confirmation issue will be public on the Internet, will remain in the project's history, and may be copied in ways that cannot be undone; consent checkbox starts unticked by default; Submit is refused with an explanation until it is ticked; on submit the payload records `consent.text` (the exact warning text from strings.js) and `consent.accepted_at` (ISO 8601, at submission time)
-- [ ] T029 [US3] Consent validation in `src/confbook/submissions/validate.py` + write path in `process.py`: consent block present, `text` non-empty, `accepted_at` parseable ISO 8601 → else a named rejection (FR-005); on acceptance `consent_text` and `consent_at` are stored in the `submissions` row (constitution VI)
+- [X] T028 [US3] Warning + consent in `site/assets/strings.js` + `site/register.html` (FR-004, FR-005): prominent warning block BEFORE any field is editable — the data and the confirmation issue will be public on the Internet, will remain in the project's history, and may be copied in ways that cannot be undone; consent checkbox starts unticked by default; Submit is refused with an explanation until it is ticked; on submit the payload records `consent.text` (the exact warning text from strings.js) and `consent.accepted_at` (ISO 8601, at submission time)
+- [X] T029 [US3] Consent validation in `src/confbook/submissions/validate.py` + write path in `process.py`: consent block present, `text` non-empty, `accepted_at` parseable ISO 8601 → else a named rejection (FR-005); on acceptance `consent_text` and `consent_at` are stored in the `submissions` row (constitution VI)
 
 **Checkpoint**: All consent/privacy rules enforced on both sides of the page↔workflow boundary
 
