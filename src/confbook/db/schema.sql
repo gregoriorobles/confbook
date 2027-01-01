@@ -73,6 +73,7 @@ CREATE TABLE profile (
                                                    --  image (R9): real image, supported format,
                                                    --  resized, metadata stripped"
     nationality          TEXT,                    -- optional; rendered (escaped)
+    github_username      TEXT,                    -- feature 002 (migration 002): unique when set; lowercased on write
     created_at           TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at           TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     -- "primary_surname and primary_given_name are required (they drive sorting)."
@@ -147,3 +148,26 @@ CREATE TABLE issues (
 CREATE INDEX ix_participant_entry_conf_status
     ON participant_entry(conference_id, acceptance_status);
 CREATE INDEX ix_issues_generation ON issues(generation_id);
+
+-- Feature 002 (migration 002): one submission audit record per issue —
+-- the idempotency key (FR-013), the consent record (FR-005) and the reply
+-- history (constitution III/IV). Kept in sync with 002_submissions.sql.
+CREATE TABLE submissions (
+    id               INTEGER PRIMARY KEY,
+    issue_number     INTEGER NOT NULL UNIQUE,
+    kind             TEXT NOT NULL CHECK (kind IN ('participant', 'conference')),
+    author_login     TEXT NOT NULL,
+    entered_username TEXT,
+    status           TEXT NOT NULL DEFAULT 'pending'
+                     CHECK (status IN ('pending', 'accepted', 'rejected')),
+    payload          TEXT NOT NULL,
+    payload_hash     TEXT NOT NULL,
+    consent_text     TEXT,
+    consent_at       TEXT,
+    errors           TEXT,
+    result_comment   TEXT,
+    created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at     TEXT
+);
+
+CREATE INDEX ix_submissions_status ON submissions(status);

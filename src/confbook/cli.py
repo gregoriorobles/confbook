@@ -18,6 +18,7 @@ together; generation never fails on missing participant data (FR-016).
 from __future__ import annotations
 
 import argparse
+import json
 import sqlite3
 import sys
 from pathlib import Path
@@ -26,6 +27,8 @@ from .book.generator import DEFAULT_OUT_DIR, generate
 from .config import ConferenceNotFoundError
 from .db import connection
 from .seed import seed_fixtures
+from .submissions import export as submissions_export
+from .submissions import process as submissions_process
 
 
 class _Parser(argparse.ArgumentParser):
@@ -86,6 +89,59 @@ def _build_parser() -> argparse.ArgumentParser:
     p_seed.add_argument(
         "--db", default=str(connection.DEFAULT_DB_PATH),
         help="database path (default: %(default)s)",
+    )
+
+    p_proc = sub.add_parser(
+        "process-submission",
+        help="process one submission issue (confirm, parse, validate, write, reply)",
+    )
+    p_proc.add_argument(
+        "--issue-file", required=True,
+        help="JSON of the issue plus the injected _event (contracts/cli.md)",
+    )
+    p_proc.add_argument(
+        "--db", required=True,
+        help="database path (required — explicit target, no default)",
+    )
+    p_proc.add_argument(
+        "--photos-dir", default=str(connection.REPO_ROOT / "data" / "photos"),
+        help="where processed photos are committed (default: %(default)s)",
+    )
+    p_proc.add_argument(
+        "--no-fetch", action="store_true",
+        help="reject any photo_url without fetching (offline mode / tests)",
+    )
+    p_proc.add_argument(
+        "--countries",
+        default=str(connection.REPO_ROOT / "site" / "assets" / "countries.json"),
+        help="recognised-nationalities list (default: %(default)s)",
+    )
+    p_proc.add_argument(
+        "--snapshot",
+        default=str(connection.REPO_ROOT / "site" / "data" / "confbook.json"),
+        help="public snapshot regenerated after acceptance (default: %(default)s)",
+    )
+    p_proc.add_argument(
+        "--no-snapshot", action="store_true",
+        help="skip snapshot regeneration",
+    )
+    p_proc.add_argument(
+        "--report", default=None,
+        help="write the JSON result record here (default: stdout)",
+    )
+
+    p_exp = sub.add_parser(
+        "export-site-data",
+        help="regenerate the public JSON snapshot the forms read",
+    )
+    p_exp.add_argument(
+        "--db", required=True,
+        help="database path (required — explicit target, no default)",
+    )
+    p_exp.add_argument(
+        "--out",
+        default=str(connection.REPO_ROOT / "site" / "data" / "confbook.json"),
+        help="snapshot output path (default: %(default)s)",
     )
     return parser
 
@@ -167,6 +223,59 @@ def _cmd_seed(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_process_submission(args: argparse.Namespace) -> int:
+    try:
+        issue = json.loads(Path(args.issue_file).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"error: cannot read issue file: {exc}", file=sys.stderr)
+        return 2
+    try:
+        result = submissions_process.process_issue(
+            issue,
+            db_path=args.db,
+            photos_dir=Path(args.photos_dir),
+            countries_path=Path(args.countries),
+            snapshot_path=(None if args.no_snapshot
+                           else Path(args.snapshot)),
+            no_fetch=args.no_fetch,
+        )
+    except Exception as exc:
+        # Internal error: fail loudly (contracts/cli.md exit code 2);
+        # processing is idempotent, so the retry is always safe.
+        print(
+            f"error: internal error while processing the submission: {exc}",
+            file=sys.stderr,
+        )
+        return 2
+
+    comment = result.pop("comment", "")
+    if result["status"] != "noop" and comment:
+        comment_path = (
+            Path(args.report).parent / "submission-comment.md"
+            if args.report else Path("submission-comment.md")
+        )
+        comment_path.write_text(comment, encoding="utf-8")
+        result["comment_file"] = str(comment_path)
+
+    text = json.dumps(result, ensure_ascii=False, indent=2)
+    if args.report:
+        Path(args.report).write_text(text + "\n", encoding="utf-8")
+        print(f"status: {result['status']} (issue {result['issue_number']})")
+    else:
+        print(text)
+    return 0
+
+
+def _cmd_export_site_data(args: argparse.Namespace) -> int:
+    out = submissions_export.export(
+        args.db,
+        args.out,
+        connection.REPO_ROOT / "site" / "assets" / "countries.json",
+    )
+    print(f"snapshot written: {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -177,6 +286,10 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_migrate(args)
         if args.command == "seed-fixtures":
             return _cmd_seed(args)
+        if args.command == "process-submission":
+            return _cmd_process_submission(args)
+        if args.command == "export-site-data":
+            return _cmd_export_site_data(args)
     except ConferenceNotFoundError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
