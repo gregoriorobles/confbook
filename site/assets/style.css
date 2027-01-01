@@ -65,3 +65,73 @@ footer { color: var(--muted); font-size: .9rem; padding: 2rem 1.25rem; }
   .btn { transition: filter .12s ease; }
   .btn:hover { filter: brightness(1.08); }
 }
+
+/* --- Feature 002: registration / setup forms ---------------------------
+ * Single-column, mobile-first layout; visible labels and a clearly visible
+ * error state meet WCAG 2.2 AA (FR-020). Contrast: dark red (#a01818) on
+ * the light error backgrounds; all interactive elements keep the shared
+ * focus ring (a:focus-visible, .btn:focus-visible above).
+ */
+.register { display: block; }
+.register fieldset { border: 1px solid var(--line); }
+.register legend { font-weight: 700; padding: 0 .4rem; }
+.field { margin: 0 0 1.1rem; display: flex; flex-direction: column; }
+.field label { font-weight: 600; margin-bottom: .3rem; }
+.field input,
+.field textarea,
+.field select {
+  font: inherit; color: var(--ink); background: #fff;
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: .55rem .7rem; width: 100%;
+}
+.field input:focus-visible,
+.field textarea:focus-visible,
+.field select:focus-visible,
+.consent input:focus-visible {
+  outline: 3px solid #b35a00; outline-offset: 2px;
+}
+.field .hint { color: var(--muted); font-size: .9rem; margin: .25rem 0 0; }
+.field-error {
+  color: #a01818; font-size: .92rem; font-weight: 600;
+  margin: .25rem 0 0;
+}
+.field.invalid input,
+.field.invalid textarea,
+.field.invalid select { border-color: #a01818; border-width: 2px; }
+.error-summary {
+  border: 2px solid #a01818; background: #fdf1f1; border-radius: 10px;
+  padding: 1rem 1.25rem; margin: 1.25rem 0;
+}
+.error-summary p { margin: 0; font-weight: 700; color: #a01818; }
+.error-summary ul { margin: .4rem 0 0; padding-left: 1.2rem; color: #7a1010; }
+.warning-banner {
+  border: 2px solid var(--accent); background: #eef3f9; border-radius: 10px;
+  padding: 1rem 1.25rem; margin: 1.25rem 0;
+}
+.warning-banner h2 { margin-top: 0; }
+.consent {
+  display: flex; gap: .6rem; align-items: flex-start; margin: .5rem 0;
+}
+.consent input { margin-top: .35rem; width: 1.1rem; height: 1.1rem; flex: none; }
+.consent.invalid label { color: #a01818; font-weight: 700; }
+.confirmation-panel {
+  border: 2px solid #1a7a3c; background: #f0faf3; border-radius: 10px;
+  padding: 1.25rem 1.5rem; margin: 1.25rem 0;
+}
+.confirmation-panel h2 { margin-top: 0; color: #14602f; }
+.does-not-fit {
+  border: 2px solid #b35a00; background: #fdf6ec; border-radius: 10px;
+  padding: 1.25rem 1.5rem; margin: 1.25rem 0;
+}
+.does-not-fit h2 { margin-top: 0; color: #8a4500; }
+.draft-banner {
+  border: 1px dashed var(--muted); border-radius: 10px;
+  padding: .75rem 1.25rem; margin: 1.25rem 0;
+  display: flex; gap: .75rem; align-items: center; flex-wrap: wrap;
+}
+.draft-banner p { margin: 0; flex: 1 1 auto; }
+@media (max-width: 40rem) {
+  /* Single-column forms are the default; keep taps comfortable. */
+  .btn { display: block; text-align: center; }
+  .draft-banner .btn { display: inline-block; }
+}
