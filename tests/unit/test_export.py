@@ -35,8 +35,20 @@ def db(tmp_path):
 
 def test_snapshot_has_exactly_the_contract_keys(db):
     snap = export.build_snapshot(db, COUNTRIES)
-    assert set(snap) == {"generated_at", "active_conference", "profiles",
-                         "countries_version"}
+    assert set(snap) == {"generated_at", "active_conference", "designs",
+                         "profiles", "countries_version"}
+
+
+def test_snapshot_designs_are_complete_and_deterministic(db):
+    """T032: the snapshot carries the design catalog so the conference
+    setup form can enumerate designs without touching the server."""
+    snap = export.build_snapshot(db, COUNTRIES)
+    designs = snap["designs"]
+    assert [d["slug"] for d in designs] == ["classic", "modern"]
+    assert all(set(d) == {"slug", "name"} and d["name"] for d in designs)
+    # Deterministic: two builds of the same state produce the same list.
+    snap2 = export.build_snapshot(db, COUNTRIES)
+    assert designs == snap2["designs"]
 
 
 def test_active_conference_shape(db):

@@ -141,5 +141,79 @@ const STRINGS = {
     discard: "Discard it",
   },
 
+  configure: {
+    pageTitle: "Configure the conference",
+    pageLede:
+      "Organizer setup form for the book of abstracts. A completed form " +
+      "opens a pre-filled issue; closing the issue applies the configuration.",
+    permissionNote:
+      "Only repository maintainers with write access can apply a " +
+      "configuration. Submissions from other accounts are rejected " +
+      "automatically, with an explanatory comment on the issue.",
+    prefillNotice:
+      "Pre-filled from the currently active conference configuration. " +
+      "Everything stays editable — nothing is submitted without your " +
+      "confirmation.",
+    formLegend: "Conference details",
+    designLegend: "Book design",
+    definitionsLegend: "Participant questions",
+    activateLegend: "Activation",
+    labels: {
+      title: "Conference title",
+      editionLabel: "Edition label",
+      startDate: "Start date",
+      endDate: "End date",
+      venue: "Venue",
+      organizers: "Organizers",
+      forewordText: "Foreword text",
+      introText: "Introduction text",
+      design: "Design",
+      activate: "Make this the active conference",
+      addField: "Add question",
+      remove: "Remove",
+      moveUp: "Move up",
+      moveDown: "Move down",
+      fieldId: "Field id",
+      fieldLabel: "Question label",
+      fieldType: "Answer type",
+      fieldChoices: "Choices (comma-separated)",
+      fieldRequired: "Required",
+    },
+    hints: {
+      dates:
+        "Both dates are required and the end date must not precede the " +
+        "start date.",
+      choices: "Comma-separated options for a choice question.",
+      fieldId:
+        "Stable identifier used to store answers (lowercase letters, " +
+        "digits and underscores; must start with a letter).",
+    },
+    definitionsNote:
+      "Changing these questions does not affect entries that were " +
+      "already accepted — their answers are stored as they are.",
+    errors: {
+      titleRequired: "The conference title is required.",
+      editionRequired: "The edition label is required.",
+      datesInvalid: "Dates must be written as YYYY-MM-DD.",
+      datesOrder: "The end date must not precede the start date.",
+      designRequired: "Choose a book design.",
+      definitionsEmpty: "Define at least one participant question.",
+      duplicateId: "Field ids must be unique and non-empty.",
+      fieldLabelRequired: "Every question needs a label.",
+      choicesRequired: "A choice question needs at least one option.",
+      idInvalid:
+        "Field ids must start with a lowercase letter and contain only " +
+        "lowercase letters, digits and underscores.",
+    },
+    previewHeading: "Preview — how participants will see the questions",
+    previewEmpty: "No questions defined yet.",
+    issueTitle: "[conference-setup] {title}",
+    summaryChange:
+      "- Change the conference configuration for {title} ({edition}).",
+    summaryNew: "- New conference configuration: {title} ({edition}).",
+    dataUnavailable:
+      "Conference data is not available on this site yet. Ask a " +
+      "maintainer to run the export workflow, then reload this page.",
+  },
   backLink: "← Back to the ConfBook overview",
 };

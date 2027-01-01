@@ -87,9 +87,16 @@ def build_snapshot(db_path: str | Path, countries_path: str | Path) -> dict:
                 "nationality": row["nationality"],
             }
 
+        designs = [
+            {"slug": row["slug"], "name": row["name"]}
+            for row in conn.execute(
+                "SELECT slug, name FROM design ORDER BY slug")
+        ]
+
         return {
             "generated_at": _freshness(conn),
             "active_conference": active,
+            "designs": designs,
             "profiles": profiles,
             "countries_version": countries_version(countries_path),
         }

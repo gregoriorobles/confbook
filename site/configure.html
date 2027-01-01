@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConfBook — configure the conference</title>
+  <meta name="description" content="Organizer conference setup form. A completed form opens a pre-filled issue; closing the issue applies the configuration.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-string="skipLink"></a>
+
+  <header>
+    <h1 data-string="configure.pageTitle"></h1>
+    <p class="lede" data-string="configure.pageLede"></p>
+  </header>
+
+  <main id="main">
+    <!-- 404 state: the snapshot has not been exported yet. -->
+    <section id="data-unavailable" class="warning-banner"
+             aria-labelledby="data-unavailable-heading" hidden>
+      <h2 id="data-unavailable-heading" data-string="configure.pageTitle"></h2>
+      <p data-string="configure.dataUnavailable"></p>
+    </section>
+
+    <!-- Permission gate notice (FR-019). The real gate is enforced in the
+         processing workflow, which rejects submissions from accounts
+         without write access with a named error. -->
+    <section class="warning-banner" aria-labelledby="permission-heading">
+      <h2 id="permission-heading" data-string="configure.pageTitle"></h2>
+      <p data-string="configure.permissionNote"></p>
+    </section>
+
+    <form id="configure-form" class="register" novalidate>
+      <div id="error-summary" class="error-summary" role="alert"
+           aria-live="polite" hidden>
+        <p data-string="errors.fixErrors"></p>
+        <ul id="error-list"></ul>
+      </div>
+
+      <fieldset class="card">
+        <legend data-string="configure.formLegend"></legend>
+
+        <p class="note" id="prefill-notice" role="status" hidden
+           data-string="configure.prefillNotice"></p>
+        <p class="note">
+          <span data-string="notices.issueDestination"></span>
+          <code id="destination-repo"></code>
+        </p>
+
+        <div class="field">
+          <label for="title" data-string="configure.labels.title"></label>
+          <input id="title" name="title" type="text" required
+                 aria-describedby="err-title">
+          <p class="field-error" id="err-title" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="edition_label" data-string="configure.labels.editionLabel"></label>
+          <input id="edition_label" name="edition_label" type="text" required
+                 aria-describedby="err-edition_label">
+          <p class="field-error" id="err-edition_label" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="start_date" data-string="configure.labels.startDate"></label>
+          <input id="start_date" name="start_date" type="date" required
+                 aria-describedby="hint-start_date err-start_date">
+          <p class="hint" id="hint-start_date"
+             data-string="configure.hints.dates"></p>
+          <p class="field-error" id="err-start_date" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="end_date" data-string="configure.labels.endDate"></label>
+          <input id="end_date" name="end_date" type="date" required
+                 aria-describedby="err-end_date">
+          <p class="field-error" id="err-end_date" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="venue" data-string="configure.labels.venue"></label>
+          <input id="venue" name="venue" type="text"
+                 aria-describedby="err-venue">
+          <p class="field-error" id="err-venue" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="organizers" data-string="configure.labels.organizers"></label>
+          <input id="organizers" name="organizers" type="text"
+                 aria-describedby="err-organizers">
+          <p class="field-error" id="err-organizers" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="foreword_text" data-string="configure.labels.forewordText"></label>
+          <textarea id="foreword_text" name="foreword_text" rows="4"
+                    aria-describedby="err-foreword_text"></textarea>
+          <p class="field-error" id="err-foreword_text" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="intro_text" data-string="configure.labels.introText"></label>
+          <textarea id="intro_text" name="intro_text" rows="4"
+                    aria-describedby="err-intro_text"></textarea>
+          <p class="field-error" id="err-intro_text" hidden></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-string="configure.designLegend"></legend>
+        <div class="field">
+          <label for="design_slug" data-string="configure.labels.design"></label>
+          <select id="design_slug" name="design_slug"
+                  aria-describedby="err-design_slug"></select>
+          <p class="field-error" id="err-design_slug" hidden></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-string="configure.definitionsLegend"></legend>
+        <p class="note" data-string="configure.definitionsNote"></p>
+        <div id="definitions"></div>
+        <p class="field-error" id="err-definitions" hidden></p>
+        <p>
+          <button type="button" id="add-definition" class="btn secondary"
+                  data-string="configure.labels.addField"></button>
+        </p>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-string="configure.previewHeading"></legend>
+        <div id="preview" aria-live="polite"></div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend data-string="configure.activateLegend"></legend>
+        <div class="consent">
+          <input type="checkbox" id="activate" name="activate" checked
+                 aria-describedby="err-activate">
+          <label for="activate" data-string="configure.labels.activate"></label>
+        </div>
+        <p class="field-error" id="err-activate" hidden></p>
+      </fieldset>
+
+      <button type="submit" class="btn" data-string="labels.submit"></button>
+    </form>
+
+    <!-- Shown after the issue is opened: the configuration is NOT applied
+         until the author closes the issue (constitution II). -->
+    <section id="confirmation" class="confirmation-panel"
+             aria-labelledby="confirmation-heading" hidden>
+      <h2 id="confirmation-heading" data-string="confirmation.heading"></h2>
+      <p data-string="confirmation.body"></p>
+      <p>
+        <a id="confirmation-link" class="btn" href="#" target="_blank"
+           rel="noopener" data-string="confirmation.openIssue"></a>
+      </p>
+      <p class="note" data-string="confirmation.closeReminder"></p>
+    </section>
+
+    <!-- FR-012: the submission does not fit; never truncated. -->
+    <section id="does-not-fit" class="does-not-fit"
+             aria-labelledby="does-not-fit-heading" hidden>
+      <h2 id="does-not-fit-heading" data-string="doesNotFit.heading"></h2>
+      <p data-string="doesNotFit.body"></p>
+      <p>
+        <a id="manual-issue-link" class="btn secondary" href="#"
+           target="_blank" rel="noopener" data-string="doesNotFit.manualLink"></a>
+      </p>
+    </section>
+
+    <p><a class="back" href="index.html" data-string="backLink"></a></p>
+  </main>
+
+  <footer>
+    <p data-string="footer"></p>
+  </footer>
+
+  <script src="assets/strings.js"></script>
+  <script src="assets/form-core.js"></script>
+  <script src="assets/configure.js"></script>
+</body>
+</html>

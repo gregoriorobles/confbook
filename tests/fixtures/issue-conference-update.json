@@ -1,0 +1,19 @@
+{
+  "number": 46,
+  "state": "closed",
+  "created_at": "2027-01-01T10:00:00Z",
+  "user": {
+    "login": "fixture-maintainer"
+  },
+  "author_association": "OWNER",
+  "labels": [
+    {
+      "name": "conference-setup"
+    }
+  ],
+  "body": "## Conference setup\n\nPlease review the configuration below and close this issue to confirm it.\n\n```confbook-submission\n{\n  \"kind\": \"conference\",\n  \"version\": 1,\n  \"conference\": {\n    \"title\": \"ConfBook 2027: The Curious Computation Congress\",\n    \"edition_label\": \"2027\",\n    \"start_date\": \"2027-03-15\",\n    \"end_date\": \"2027-03-17\",\n    \"venue\": \"Great Hall, Institute of Curious Computation, Vilnius\",\n    \"organizers\": \"Fixture Maintainer\",\n    \"foreword_text\": \"\",\n    \"intro_text\": \"\",\n    \"design_slug\": \"classic\",\n    \"activate\": true,\n    \"field_definitions\": [\n      {\n        \"id\": \"position\",\n        \"label\": \"Position\",\n        \"type\": \"text\",\n        \"required\": true\n      },\n      {\n        \"id\": \"talk_format\",\n        \"label\": \"Presentation format\",\n        \"type\": \"choice\",\n        \"choices\": [\n          \"oral\",\n          \"poster\"\n        ],\n        \"required\": false\n      },\n      {\n        \"id\": \"links\",\n        \"label\": \"Links\",\n        \"type\": \"link\",\n        \"required\": false\n      },\n      {\n        \"id\": \"dietary\",\n        \"label\": \"Dietary requirements\",\n        \"type\": \"text\",\n        \"required\": false\n      }\n    ]\n  }\n}\n```\n",
+  "_event": {
+    "actor_login": "fixture-maintainer",
+    "action": "closed"
+  }
+}

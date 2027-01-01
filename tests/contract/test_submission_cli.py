@@ -214,8 +214,8 @@ def test_export_site_data_cli(tmp_path, db):
     rc = cli.main(["export-site-data", "--db", str(db), "--out", str(out)])
     assert rc == 0
     snap = json.loads(out.read_text(encoding="utf-8"))
-    assert set(snap) == {"generated_at", "active_conference", "profiles",
-                         "countries_version"}
+    assert set(snap) == {"generated_at", "active_conference", "designs",
+                         "profiles", "countries_version"}
 
 
 def test_db_flag_is_required():
