@@ -49,19 +49,17 @@ const ConfBookForm = (() => {
 
   function buildBody(summaryLines, payload) {
     return [
-      "## ConfBook submission",
+      STRINGS.issue.heading,
       "",
       ...summaryLines,
       "",
-      "Machine-readable payload:",
+      STRINGS.issue.payloadLabel,
       "",
       "```confbook-submission",
       JSON.stringify(payload, null, 2),
       "```",
       "",
-      "> **Confirming this submission:** close this issue to confirm. The",
-      "> submission is not complete until its author has closed the issue;",
-      "> the outcome arrives as a comment on this issue.",
+      STRINGS.issue.confirm,
     ].join("\n");
   }
 
@@ -210,6 +208,73 @@ const ConfBookForm = (() => {
     };
   }
 
+  /* FR-012 / contracts/pages.md: the does-not-fit panel must name the
+   * large fields. Returns the human-readable names of the biggest string
+   * values in the payload (percent-encoded length, descending), top n.
+   * `answerLabels` optionally maps conference-answer field ids to labels. */
+  function largestPayloadFields(payload, answerLabels, n) {
+    const dnf = STRINGS.doesNotFit || {};
+    const sizes = [];
+    const push = (name, value) => {
+      const text = Array.isArray(value)
+        ? value.join(", ")
+        : value === null || value === undefined
+          ? ""
+          : String(value);
+      if (text.trim()) {
+        sizes.push({ name: name, len: encodeURIComponent(text).length });
+      }
+    };
+    const profile = payload.profile || {};
+    for (const [key, value] of Object.entries(profile)) {
+      push((dnf.fieldNames && dnf.fieldNames[key]) || key, value);
+    }
+    const answers = payload.answers || {};
+    for (const [key, value] of Object.entries(answers)) {
+      push((answerLabels && answerLabels[key]) || key, value);
+    }
+    const conference = payload.conference || {};
+    for (const [key, value] of Object.entries(conference)) {
+      if (key === "field_definitions") {
+        for (const definition of value || []) {
+          push(
+            (dnf.definitionName || "{label}").replace(
+              "{label}", definition.label || definition.id || ""
+            ),
+            `${definition.label || ""} ${((definition.choices || [])).join(", ")}`
+          );
+        }
+      } else if (typeof value === "string") {
+        push((dnf.conferenceNames && dnf.conferenceNames[key]) || key, value);
+      }
+    }
+    sizes.sort((a, b) => b.len - a.len);
+    return sizes.slice(0, n || 3).map((entry) => entry.name);
+  }
+
+  /* FR-012: fill the does-not-fit panel body, naming the large fields
+   * (contracts/pages.md). Falls back to the generic wording when no
+   * single field stands out. All display text comes from strings.js. */
+  function showDoesNotFit(payload, answerLabels) {
+    const bodyEl = document.getElementById("does-not-fit-body");
+    if (!bodyEl) return;
+    const largest = largestPayloadFields(payload, answerLabels);
+    bodyEl.textContent = largest.length
+      ? STRINGS.doesNotFit.body.replace("{fields}", largest.join(", "))
+      : STRINGS.doesNotFit.bodyGeneric;
+  }
+
+  /* Maps conference-answer field ids to their display labels. */
+  function answerLabelsFor(fieldDefinitions) {
+    const labels = {};
+    for (const definition of fieldDefinitions || []) {
+      if (definition && definition.id) {
+        labels[definition.id] = definition.label || definition.id;
+      }
+    }
+    return labels;
+  }
+
   return {
     BODY_CHAR_LIMIT: BODY_CHAR_LIMIT,
     USERNAME_RE: USERNAME_RE,
@@ -219,6 +284,9 @@ const ConfBookForm = (() => {
     buildIssueUrl: buildIssueUrl,
     encodedBodyLength: encodedBodyLength,
     buildBody: buildBody,
+    largestPayloadFields: largestPayloadFields,
+    showDoesNotFit: showDoesNotFit,
+    answerLabelsFor: answerLabelsFor,
     applyStrings: applyStrings,
     saveDraft: saveDraft,
     loadDraft: loadDraft,

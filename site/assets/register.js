@@ -233,6 +233,8 @@
       manualIssueLink.href =
         `https://github.com/${coords.owner}/${coords.repo}` +
         `/issues/new?labels=submission`;
+      ConfBookForm.showDoesNotFit(
+        payload, ConfBookForm.answerLabelsFor(fieldDefinitions));
       doesNotFit.hidden = false;
       doesNotFit.scrollIntoView({ block: "start" });
       return;

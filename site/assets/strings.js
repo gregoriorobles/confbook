@@ -130,15 +130,50 @@ const STRINGS = {
     body:
       "Pre-filled GitHub issue URLs have a size limit. Your data is too " +
       "large — nothing has been truncated or sent. Shorten the largest " +
-      "fields (biography, name variants, long answers) and try again, or " +
-      "open a minimal issue manually.",
+      "fields ({fields}) and try again, or open a minimal issue manually.",
+    bodyGeneric:
+      "Pre-filled GitHub issue URLs have a size limit. Your data is too " +
+      "large — nothing has been truncated or sent. Shorten the longest " +
+      "entries and try again, or open a minimal issue manually.",
     manualLink: "Open a minimal issue manually instead",
+    /* Human-readable names for the does-not-fit panel (FR-012: the panel
+     * must name the large fields). Payload paths map to display names. */
+    fieldNames: {
+      primary_given_name: "given name",
+      primary_surname: "surname",
+      other_name_variants: "name variants",
+      email: "email",
+      affiliation: "affiliation",
+      bio: "biography",
+      nationality: "nationality",
+      photo_url: "photo URL",
+    },
+    conferenceNames: {
+      title: "conference title",
+      edition_label: "edition",
+      start_date: "start date",
+      end_date: "end date",
+      design_slug: "design",
+    },
+    definitionName: 'field definition "{label}"',
   },
 
   draft: {
     prompt: "A partially filled form from an earlier visit was found.",
     restore: "Restore it",
     discard: "Discard it",
+  },
+
+  // Issue body template (contracts/submission-payload.md): human-readable
+  // summary + one fenced payload + confirmation instructions. The fence tag
+  // itself is wire format and stays in form-core.js.
+  issue: {
+    heading: "## ConfBook submission",
+    payloadLabel: "Machine-readable payload:",
+    confirm:
+      "> **Confirming this submission:** close this issue to confirm. The\n" +
+      "> submission is not complete until its author has closed the issue;\n" +
+      "> the outcome arrives as a comment on this issue.",
   },
 
   configure: {

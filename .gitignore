@@ -26,3 +26,9 @@ Thumbs.db
 # NOTE: data/confbook.db is the committed single source of truth (constitution
 # III) and MUST NOT be ignored. Generated book packages/PDFs are build outputs
 # written under dist/ (ignored above), never committed.
+# Scratch/dev artifacts (quickstart runs; the committed source of truth is
+# data/confbook.db, which MUST stay tracked)
+data/dev.db
+
+# Generated site data snapshot (built by export-site-data / the Pages workflow)
+site/data/

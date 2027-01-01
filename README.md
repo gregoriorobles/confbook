@@ -8,15 +8,21 @@ deadline); the system reads only accepted data from the project's committed
 SQLite database and never fails on missing or unusable data: every problem is
 reported by participant name instead of blocking the book.
 
-Everything runs on GitHub — a static admin UI on GitHub Pages, generation in a
-GitHub Actions workflow, and the single source of truth as a committed SQLite
-database — per the project constitution. All generation logic is also runnable
-and testable locally without GitHub.
+Participants enter their own data through a web form that opens a pre-filled
+GitHub issue; the data lands in the database only after the participant
+confirms, and only a GitHub Actions workflow ever writes to it.
 
-> **Status.** Spec-kit feature `001-book-generation`. The generation engine,
-> CLI, Actions workflow, designs (`classic`, `modern`) and test suite are
-> implemented and verified locally (the end-to-end test performs a real XeLaTeX
-> compile). See `specs/001-book-generation/tasks.md` for the task board.
+Everything runs on GitHub — static pages on GitHub Pages, processing and
+generation in GitHub Actions workflows, and the single source of truth as a
+committed SQLite database — per the project constitution. All logic is also
+runnable and testable locally without GitHub.
+
+> **Status.** Spec-kit features `001-book-generation` and
+> `002-participant-web-form` are implemented and verified locally (the
+> end-to-end test performs a real XeLaTeX compile; the submission pipeline is
+> covered by contract, unit and integration tests). See
+> `specs/001-book-generation/tasks.md` and
+> `specs/002-participant-web-form/tasks.md` for the task boards.
 
 ## Copy and run
 
@@ -39,6 +45,61 @@ python -m pip install -e ".[dev]"
 # Create/upgrade the database schema (versioned, idempotent)
 python -m confbook.cli migrate
 ```
+
+The same instructions set up the whole system, submissions included
+(constitution I): copy the repository, enable GitHub Pages and Actions, and the
+`process-submission` workflow works out of the box using only the repository's
+built-in `GITHUB_TOKEN` — there are no secrets to configure anywhere, and the
+pages load no third-party resources and contain no tokens (constitution I/VI).
+
+## Participant registration and conference setup
+
+Two static pages are served from `site/` by GitHub Pages:
+
+- **`site/register.html`** — the participant registration form. A participant
+  fills in their data (name variants, email, affiliation, bio, nationality,
+  optional photo URL) and the page opens a **pre-filled GitHub issue** carrying
+  the submission as a fenced `confbook-submission` JSON block. Nothing is
+  stored until the participant confirms by **closing the issue**; the
+  `process-submission` workflow then re-validates everything server-side,
+  writes to `data/confbook.db`, commits, and replies in the issue. Client-side
+  validation is convenience only — the workflow is the gate (FR-019). The
+  submitting GitHub username must match the issue author, or the submission is
+  rejected. Before any field is editable, a prominent notice explains that the
+  data will be **public and permanent**, and a consent checkbox (unticked by
+  default) must be confirmed.
+- **`site/configure.html`** — the conference setup form for organizers. It
+  renders its fields from the conference's field definitions (shipped in
+  `site/data/confbook.json`) and follows the same issue-confirmation flow with
+  the `conference-setup` label. Write access is enforced by the platform: only
+  users who can trigger/confirm in the repository can get their setup issue
+  processed.
+
+Both pages keep every user-facing string in `site/assets/strings.js` (FR-021)
+and meet WCAG 2.2 AA: visible labels, keyboard-only operation end to end,
+`aria-live` error summaries, focus moved to the first invalid field, and
+checked color contrast (FR-020).
+
+### Processing and the retry path
+
+The `Process submission` workflow (`.github/workflows/
+process-submission.yml`) runs whenever an issue carrying the `submission` or
+`conference-setup` label is **closed**. Writes are serialized by the
+`confbook-submissions` concurrency group, so exactly one submission is
+processed at a time and every run starts from the latest `main`
+(constitution III). Processing is **idempotent**: each payload is hashed, and
+reprocessing an already-processed issue is a no-op.
+
+If a run failed or data changed, an administrator can retry from the repository's
+**Actions** tab: *Process submission → Run workflow*, entering the issue number
+(the `workflow_dispatch` path, research.md R12). The retry re-resolves who
+actually closed the issue from its timeline, so the author-only confirmation
+rule holds for retries exactly as it does for live events; an issue that was
+never confirmed by its author is answered with "not confirmed" and nothing is
+stored.
+
+Correcting or removing recorded data is covered under
+[Corrections and removals](#corrections-and-removals) below.
 
 ## Generation usage
 
