@@ -143,11 +143,11 @@ Single project (per plan.md): `src/confbook/`, `tests/`, `site/` at repository r
 
 ### Tests for User Story 4 ⚠️ Write these FIRST, ensure they FAIL before implementation
 
-- [ ] T034 [P] [US4] Integration tests `tests/integration/test_supersede.py`: author resubmits the same conference via a NEW issue → the `participant_entry` UNIQUE `(conference_id, profile_id)` row is updated in place (new `answers`, `accepted_at`, `accepted_by`, `submission_issue`) and still exactly one entry exists (SC-008); the earlier issue remains as an audit row in `submissions` (spec edge case: issues keep the audit trail); a profile update (new affiliation) submitted for conference B leaves conference A's `participant_entry.answers` unchanged (FR-016, SC-006); a non-author close of someone else's issue still never confirms (SC-011)
+- [X] T034 [P] [US4] Integration tests `tests/integration/test_supersede.py`: author resubmits the same conference via a NEW issue → the `participant_entry` UNIQUE `(conference_id, profile_id)` row is updated in place (new `answers`, `accepted_at`, `accepted_by`, `submission_issue`) and still exactly one entry exists (SC-008); the earlier issue remains as an audit row in `submissions` (spec edge case: issues keep the audit trail); a profile update (new affiliation) submitted for conference B leaves conference A's `participant_entry.answers` unchanged (FR-016, SC-006); a non-author close of someone else's issue still never confirms (SC-011)
 
 ### Implementation for User Story 4
 
-- [ ] T035 [US4] Document the correction and removal procedures in `README.md`: correction = resubmit through the form → new issue supersedes (same validation/confirmation flow); removal of a person follows the documented, tested procedure the constitution requires (FR-022 — locate the existing procedure, extend it if needed to cover database, issues, generated files and git history); note that a confirmed junk submission is contained by the confirmation gate plus the documented removal procedure (spec Assumptions)
+- [X] T035 [US4] Document the correction and removal procedures in `README.md`: correction = resubmit through the form → new issue supersedes (same validation/confirmation flow); removal of a person follows the documented, tested procedure the constitution requires (FR-022 — locate the existing procedure, extend it if needed to cover database, issues, generated files and git history); note that a confirmed junk submission is contained by the confirmation gate plus the documented removal procedure (spec Assumptions)
 
 **Checkpoint**: All user stories independently functional
 

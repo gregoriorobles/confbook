@@ -144,6 +144,74 @@ Categories:
 Generation still **completes** with issues; a run reaches `failed` only on an
 internal error, never on missing or unusable participant data (FR-016).
 
+## Corrections and removals
+
+### Correcting a recorded entry (participant, self-service)
+
+A participant corrects their recorded data by submitting the registration
+form again. Confirming the new issue supersedes the old entry **in place**:
+exactly one entry per person per conference remains, updated with the new
+answers, and the earlier issue stays as an audit row in the `submissions`
+table. Profile fields (affiliation, bio, …) update for everyone, but a
+profile update submitted for a later conference never changes a past
+conference's stored entry. This path is covered by
+`tests/integration/test_supersede.py`.
+
+### Removing a person (administrator)
+
+A removal is requested through an issue (by the person themselves or their
+representative). A maintainer with write access to the repository then works
+through every surface the data touches. The database steps below are exactly
+the statements exercised by `tests/integration/test_removal_procedure.py`;
+replace `<login>` with the GitHub login (stored lowercased).
+
+1. **Database** (`data/confbook.db`, the source of truth). In a local clone:
+
+   ```sql
+   -- entries for this person (all conferences)
+   DELETE FROM participant_entry WHERE profile_id =
+     (SELECT id FROM profile WHERE github_username = lower('<login>'));
+
+   -- audit rows: their payload carries the person's data too
+   DELETE FROM submissions
+    WHERE lower(author_login) = lower('<login>')
+       OR entered_username = lower('<login>');
+
+   -- note the photo path before deleting the profile, then delete it
+   SELECT photo_path FROM profile WHERE github_username = lower('<login>');
+   DELETE FROM profile WHERE github_username = lower('<login>');
+   ```
+
+   Commit and push the changed database as one reviewed commit (the removal
+   is a deliberate maintainer action, recorded in the request issue). If only
+   anonymisation is wanted instead of erasure, replace step 3's `DELETE`
+   with an `UPDATE` clearing `primary_surname`, `primary_given_name`,
+   `email`, `affiliation`, `bio`, `photo_path` and `github_username`, and
+   replace the audit rows' `payload` with `{"removed": true}`.
+
+2. **Photos**: delete the committed file named by `photo_path` (photos are
+   committed to the repository, so this is a file deletion in the same
+   commit).
+
+3. **Issues**: for every issue the person authored, a repository admin
+   either deletes the issue or edits its body to remove the fenced
+   `confbook-submission` block and any personal text, leaving a stub comment
+   that the content was removed on request. Editing preserves the thread as
+   an audit trail; deleting removes it entirely.
+
+4. **Generated files**: re-run the book generation workflow. Packages and
+   site data are rebuilt from the database, so regenerated artifacts no
+   longer contain the person; republish the site data so the deployed pages
+   match.
+
+5. **Git history**: the steps above remove the data from everything the
+   system generates, but commits that contained the old data remain in
+   history. Truly erasing them requires rewriting history (`git filter-repo`
+   or BFG), a force-push, and asking GitHub Support to clear cached views —
+   and any fork or copy made before the removal is outside this repository's
+   control. This is why the form warns about permanence **before** any field
+   is editable (constitution II).
+
 ## Running the tests
 
 ```sh
