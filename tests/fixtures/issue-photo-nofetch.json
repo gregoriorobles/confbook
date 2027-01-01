@@ -1,0 +1,19 @@
+{
+  "number": 42,
+  "state": "closed",
+  "created_at": "2027-01-01T10:00:00Z",
+  "user": {
+    "login": "fixture-invent-01"
+  },
+  "author_association": "NONE",
+  "labels": [
+    {
+      "name": "submission"
+    }
+  ],
+  "body": "## ConfBook submission\n\nSubmitted through the ConfBook registration form (invented fixture data — constitution VI).\n\n- Participant: Elin Bergström (fixture-invent-01)\n- Conference: ConfBook 2027: The Curious Computation Congress (2027)\n\nMachine-readable payload:\n\n```confbook-submission\n{\n  \"kind\": \"participant\",\n  \"version\": 1,\n  \"conference\": {\n    \"title\": \"ConfBook 2027: The Curious Computation Congress\",\n    \"edition_label\": \"2027\"\n  },\n  \"github_username\": \"fixture-invent-01\",\n  \"profile\": {\n    \"primary_surname\": \"Bergström\",\n    \"primary_given_name\": \"Elin\",\n    \"other_name_variants\": [],\n    \"email\": \"elin.bergstrom@example.org\",\n    \"affiliation\": \"Uppsala Algorithmic Studies\",\n    \"bio\": \"Elin Bergström studies automated book production and the typography of conference proceedings.\",\n    \"nationality\": \"Sweden\",\n    \"photo_url\": \"https://example.org/photos/elen.jpg\"\n  },\n  \"answers\": {\n    \"position\": \"Researcher\",\n    \"links\": \"https://example.org/elin\",\n    \"dietary\": \"\"\n  },\n  \"consent\": {\n    \"text\": \"Everything you enter — your name, affiliation, biography, answers and any photo URL — together with the confirmation issue itself, will be publicly visible on the Internet. Public means public: the data will remain in the project's history and may be copied or reused in ways that cannot be undone. Do not enter anything you do not want the whole world to see.\",\n    \"accepted_at\": \"2027-01-01T10:00:00Z\"\n  }\n}\n```\n\n> **Confirming this submission:** close this issue to confirm. The submission is not complete until its author has closed the issue; the outcome arrives as a comment on this issue.\n",
+  "_event": {
+    "actor_login": "fixture-invent-01",
+    "action": "closed"
+  }
+}
